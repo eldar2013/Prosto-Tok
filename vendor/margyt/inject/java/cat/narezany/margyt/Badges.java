@@ -155,7 +155,7 @@ public static final String KEY = "badges_on";
     private static char pick() {
         // U+E000..U+F8FF is the private-use area. Room for the badges and for
         // the gradients, which take the block straight after.
-        int room = 0xF8FF - 0xE000 - MOST - Looks.MOST;
+        int room = 0xF8FC - 0xE000 - MOST - Looks.MOST;
         return (char) (0xE000 + (int) (Math.random() * room));
     }
 
