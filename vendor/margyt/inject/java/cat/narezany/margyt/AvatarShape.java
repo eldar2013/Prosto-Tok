@@ -154,7 +154,8 @@ public final class AvatarShape {
                     // Rotate the avatar outline/ring while its photo remains still.
                     // A complete ring needs a canvas rotation; changing the start
                     // position only works for partial story arcs.
-                    boolean rotating = photoTurning(who);
+                    // this hook lives only in the story ring classes, so no avatar check
+                    boolean rotating = spins() && who != null;
                     float turn = rotating ? angle() : 0f;
                     if (Math.abs(sweep) >= 359.5f) {
                         int save = -1;
@@ -300,8 +301,7 @@ public final class AvatarShape {
             return;
         }
         if (value instanceof Drawable) {
-            Drawable drawable = (Drawable) value;
-            if (drawable.getCallback() instanceof View) views.add((View) drawable.getCallback());
+            addHostView((Drawable) value, views);
             return;
         }
         Class<?> type = value.getClass();
@@ -314,10 +314,8 @@ public final class AvatarShape {
                     if (!field.isAccessible()) field.setAccessible(true);
                     Object nested = field.get(value);
                     if (nested instanceof View) views.add((View) nested);
-                    else if (nested instanceof Drawable) {
-                        Drawable drawable = (Drawable) nested;
-                        if (drawable.getCallback() instanceof View) views.add((View) drawable.getCallback());
-                    } else if (depth > 0 && nested != null
+                    else if (nested instanceof Drawable) addHostView((Drawable) nested, views);
+                    else if (depth > 0 && nested != null
                             && !(nested instanceof Context)
                             && !(nested instanceof Canvas)
                             && !(nested instanceof android.graphics.Bitmap)
@@ -329,6 +327,17 @@ public final class AvatarShape {
             }
             type = type.getSuperclass();
         }
+    }
+
+    /**
+     * A picture drawable is usually wrapped in others (fade, scale, root), so
+     * its callback is the parent drawable, not the view. Walk up to the view.
+     */
+    private static void addHostView(Drawable drawable, ArrayList<View> views) {
+        Object host = drawable;
+        for (int i = 0; i < 16 && host instanceof Drawable; i++)
+            host = ((Drawable) host).getCallback();
+        if (host instanceof View) views.add((View) host);
     }
 
     private static boolean avatarView(View candidate) {
