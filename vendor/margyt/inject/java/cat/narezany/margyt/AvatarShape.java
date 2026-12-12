@@ -152,9 +152,21 @@ public final class AvatarShape {
                     RING_PLACE.postTranslate(oval.centerX(), oval.centerY());
                     RING.addPath(unit(shape), RING_PLACE);
                     // Rotate the avatar outline/ring while its photo remains still.
-                    float turn = photoTurning(who) ? angle() : 0f;
+                    // A complete ring needs a canvas rotation; changing the start
+                    // position only works for partial story arcs.
+                    boolean rotating = photoTurning(who);
+                    float turn = rotating ? angle() : 0f;
                     if (Math.abs(sweep) >= 359.5f) {
+                        int save = -1;
+                        if (rotating) {
+                            save = canvas.save();
+                            canvas.rotate(turn, oval.centerX(), oval.centerY());
+                        }
                         canvas.drawPath(RING, paint);
+                        if (save >= 0) {
+                            canvas.restoreToCount(save);
+                            again(who);
+                        }
                         return;
                     }
                     // a piece of it: as far round the outline as the arc was round the circle.
@@ -172,6 +184,7 @@ public final class AvatarShape {
                         measure.getSegment(0, from + span - length, PART, true);
                     }
                     canvas.drawPath(PART, paint);
+                    if (rotating) again(who);
                     return;
                 }
             } catch (Throwable error) {
