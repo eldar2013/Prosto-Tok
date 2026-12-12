@@ -58,6 +58,7 @@ public class SettingsActivity extends Activity {
     private GradientDrawable restartBackground;
     private boolean rebuildQueued;
     private boolean badgePlacementOpen,gradientFineOpen;
+    private boolean localBadgesOpen;
     private String disclosureKey,renderDisclosureKey;
     private boolean collapsing;
     private final java.util.Map<String,java.util.List<DisclosureBody>> disclosureBodies=new java.util.HashMap<>();
@@ -771,8 +772,55 @@ public class SettingsActivity extends Activity {
         LinearLayout appearance = card();
         appearance.addView(avatarShapes());
         column.addView(wrap(appearance));
+        column.addView(section("Бэйджики"));
+        column.addView(wrap(localBadgesCard()));
     }
 
+    private LinearLayout localBadgesCard() {
+        LinearLayout card = card();
+        LinearLayout head = row();
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(edge(), dp(12), edge(), dp(12));
+        head.addView(label("Мои бэйджики"), grow());
+        TextView plus = new TextView(this);
+        plus.setText(localBadgesOpen ? "−" : "+");
+        plus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        plus.setTextColor(skin.text);
+        plus.setGravity(Gravity.CENTER);
+        head.addView(plus, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        plus.setOnClickListener(v -> { localBadgesOpen = !localBadgesOpen; rebuild(); });
+        card.addView(head);
+        if (localBadgesOpen) {
+            card.addView(line());
+            card.addView(localBadgeChoice(0, "Галочка"));
+            card.addView(line());
+            card.addView(localBadgeChoice(1, "TikTok You"));
+            card.addView(line());
+            card.addView(localBadgeChoice(2, "MargyT"));
+        }
+        return card;
+    }
+    private View localBadgeChoice(final int type, String title) {
+        LinearLayout item = row();
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(edge(), dp(10), edge(), dp(10));
+        ImageView picture = new ImageView(this);
+        picture.setImageDrawable(LocalBadges.picture(this, type, dp(38)));
+        item.addView(picture, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView name = label(title);
+        LinearLayout.LayoutParams params = grow();
+        params.leftMargin = dp(12);
+        item.addView(name, params);
+        TextView check = new TextView(this);
+        boolean on = LocalBadges.selected(type);
+        check.setText(on ? "✓" : "＋");
+        check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
+        check.setTextColor(on ? Accent.colour() : skin.muted());
+        check.setGravity(Gravity.CENTER);
+        item.addView(check, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        item.setOnClickListener(v -> { LocalBadges.setSelected(type, !LocalBadges.selected(type)); rebuild(); });
+        return item;
+    }
     private void aboutPage() {
         column.addView(section("О проекте"));
         TextView about = new TextView(this);
