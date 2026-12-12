@@ -111,7 +111,7 @@ public final class Badge {
             // put back.
             String own = Plugins.name(uid, strip(name));
             remember(uid, own, fromProfile);
-            String marks = Badges.marksFor(uid) + Looks.mark(uid);
+            String marks = Badges.marksFor(uid) + LocalBadges.marksFor(uid) + Looks.mark(uid);
             if (marks.length() > 0) return own + '\u2009' + marks;
             return own;
         } catch (Throwable ignored) {
@@ -355,7 +355,7 @@ public final class Badge {
         for (int i = text.length() - 1; i >= 0 && !any; i--) {
             char c = text.charAt(i);
             if (c < '\uE000' || c > '\uF8FF') continue;
-            any = Badges.isMark(c) || Looks.isMark(c);
+            any = Badges.isMark(c) || LocalBadges.isMark(c) || Looks.isMark(c);
         }
         if (!any) return text;
 
@@ -376,6 +376,15 @@ public final class Badge {
                 if (Looks.isMark(c)) {
                     if (gradient == null) gradient = Looks.colours(c);
                     out.delete(i, i + 1);
+                    continue;
+                }
+                if (LocalBadges.isMark(c)) {
+                    int type = LocalBadges.typeFor(c);
+                    Drawable local = LocalBadges.picture(view.getContext(), type, Math.max(1, Math.round(view.getTextSize())));
+                    if (local == null) { out.delete(i, i + 1); continue; }
+                    out.setSpan(new ImageSpan(local, ImageSpan.ALIGN_BOTTOM), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    out.setSpan(new LocalTap(type), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    drew = true;
                     continue;
                 }
                 if (!Badges.isMark(c)) continue;
@@ -529,6 +538,15 @@ public final class Badge {
         }
     }
 
+    private static final class LocalTap extends ClickableSpan {
+        private final int type;
+        LocalTap(int type) { this.type = type; }
+        @Override public void onClick(View widget) {
+            if (type == 2) Popup.show(widget.getContext(), "Мемодел", "мемодел, хайпует плесень", "Понятно",
+                    LocalBadges.picture(widget.getContext(), 2, Math.round(150 * widget.getResources().getDisplayMetrics().density)));
+        }
+        @Override public void updateDrawState(android.text.TextPaint paint) {}
+    }
     /**
      * Take the badge's taps, and only the badge's.
      *
