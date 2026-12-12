@@ -195,7 +195,7 @@ public final class Badge {
         try {
             // a gradient is reason enough to remember whose profile this is,
             // badges or not
-            if (Badges.marksFor(uid).length() == 0 && Looks.of(uid) == null) {
+            if (Badges.marksFor(uid).length() == 0 && LocalBadges.marksFor(uid).length() == 0 && Looks.of(uid) == null) {
                 return;
             }
             lastName = name;
