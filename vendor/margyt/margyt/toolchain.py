@@ -23,7 +23,7 @@ from typing import Optional
 # assembler and disassembler, in a single jar. The apktool part -- decoding and
 # rebuilding resources -- is exactly what this build does not do.
 SMALI_JAR = (
-    "https://repo1.maven.org/maven2/org/apktool/apktool-cli/3.0.3/apktool-cli-3.0.3.jar"
+    "https://repo.maven.apache.org/maven2/org/apktool/apktool-cli/3.0.3/apktool-cli-3.0.3.jar"
 )
 R8_JAR = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.7.18/r8-8.7.18.jar"
 PLATFORM_ZIP = "https://dl.google.com/android/repository/platform-35_r02.zip"
@@ -36,7 +36,7 @@ SIGNER_JAR = (
 
 # The deflate the patcher app repeats on a phone: the same code, so the same
 # bytes. See margyt/java/Deflate.java.
-JZLIB_JAR = "https://repo1.maven.org/maven2/com/jcraft/jzlib/1.1.3/jzlib-1.1.3.jar"
+JZLIB_JAR = "https://repo.maven.apache.org/maven2/com/jcraft/jzlib/1.1.3/jzlib-1.1.3.jar"
 
 
 class Toolchain:
