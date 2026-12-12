@@ -101,7 +101,7 @@ public final class Badge {
         if (name == null || name.length() == 0) return name;
         // with badges off and no plugin listening, a name is somebody else's
         // text and is handed back exactly as it came
-        if (!Badges.isEnabled() && !Plugins.anyRunning()) return name;
+        if (!Badges.isEnabled() && !Plugins.anyRunning() && LocalBadges.marksFor(uid).length() == 0) return name;
         try {
             // Cleared first, always. Whatever marks are on the way in are
             // either ones the mod put there a moment ago -- in which case
