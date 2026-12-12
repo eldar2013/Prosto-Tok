@@ -910,6 +910,8 @@ public class SettingsActivity extends Activity {
         LinearLayout shapes = card();
         shapes.addView(avatarShapes());
         column.addView(wrap(shapes));
+        column.addView(section("Бэйджики"));
+        column.addView(wrap(localBadgesCard()));
 
         loading = card();
         final SettingsArt.Phone md3Phone = phone("md3");
