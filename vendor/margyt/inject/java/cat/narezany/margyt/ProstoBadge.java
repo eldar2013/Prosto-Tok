@@ -95,13 +95,22 @@ public final class ProstoBadge {
 
     private static CharSequence fromHook(TextView view, CharSequence text) {
         try {
+            Weather.watch(view);
             if (LocalBadges.mask() == 0) return text;
             watch(view);
             load();
-            return decorate(view, text, ownName);
+            String identity = matchingName();
+            if (identity == null && ownHandle != null && ownHandle.length() > 0) identity = "@" + ownHandle;
+            return decorate(view, text, identity);
         } catch (Throwable ignored) {
             return text;
         }
+    }
+
+    /** Nicknames are not unique; a dot is especially common. Match it only by unique @handle. */
+    private static String matchingName() {
+        load();
+        return ownName == null || ".".equals(ownName.trim()) ? null : ownName;
     }
 
     // ------------------------------------------------------------- drawing
@@ -232,29 +241,30 @@ public final class ProstoBadge {
                 ArrayList<TextView> names = new ArrayList<TextView>();
                 ArrayList<TextView> handles = new ArrayList<TextView>();
                 String handle = ownHandle == null || ownHandle.length() == 0 ? null : "@" + ownHandle;
-                collect(view, 0, new int[1], handle, names, handles);
-                // the @handle gets the badges only where the name itself is nowhere on screen
+                String nickname = matchingName();
+                collect(view, 0, new int[1], nickname, handle, names, handles);
+                // Prefer a nickname only when it can identify the account.
                 ArrayList<TextView> found = names.isEmpty() ? handles : names;
                 for (TextView text : found) {
                     CharSequence now = text.getText();
-                    CharSequence out = decorate(text, now, names.isEmpty() ? handle : ownName);
+                    CharSequence out = decorate(text, now, names.isEmpty() ? handle : nickname);
                     if (out != now) text.setText(out, TextView.BufferType.SPANNABLE);
                 }
             } catch (Throwable ignored) { }
         }
 
-        private void collect(View view, int depth, int[] seen, String handle,
+        private void collect(View view, int depth, int[] seen, String nickname, String handle,
                              ArrayList<TextView> names, ArrayList<TextView> handles) {
             if (depth > 60 || ++seen[0] > 5000 || view.getVisibility() != View.VISIBLE) return;
             if (view instanceof TextView && !(view instanceof EditText)) {
                 TextView text = (TextView) view;
-                if (text.isShown() && nameEnd(text.getText(), ownName) >= 0) names.add(text);
-                else if (text.isShown() && nameEnd(text.getText(), handle) >= 0) handles.add(text);
+                if (nickname != null && text.isShown() && nameEnd(text.getText(), nickname) >= 0) names.add(text);
+                else if (handle != null && text.isShown() && nameEnd(text.getText(), handle) >= 0) handles.add(text);
             }
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
                 for (int i = 0; i < group.getChildCount(); i++) {
-                    collect(group.getChildAt(i), depth + 1, seen, handle, names, handles);
+                    collect(group.getChildAt(i), depth + 1, seen, nickname, handle, names, handles);
                 }
             }
         }
