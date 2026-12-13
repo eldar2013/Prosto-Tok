@@ -734,10 +734,48 @@ public class SettingsActivity extends Activity {
         weather.addView(toggleRow("cloud_snow", "Снег", Weather.snowSelected(this),
                 on -> Weather.setSnow(this, on), true));
         weather.addView(line());
+        weather.addView(toggleRow("cloud_snow", "Метель", Weather.blizzardSelected(this),
+                on -> Weather.setBlizzard(this, on), true));
+        weather.addView(line());
+        weather.addView(speedSetting("Скорость снега", Weather.snowSpeed(this), true));
+        weather.addView(line());
         weather.addView(toggleRow("cloud_rain", "Дождь", Weather.rainSelected(this),
                 on -> Weather.setRain(this, on), true));
-        weather.addView(quiet("Снег и дождь отображаются поверх экранов TikTok. После изменения переключателей перезапусти Prosto Tok."));
+        weather.addView(line());
+        weather.addView(speedSetting("Скорость дождя", Weather.rainSpeed(this), false));
+        weather.addView(quiet("Осадки появляются в случайных местах экрана. Метель включает очень густой и быстрый снег. Все изменения применяются после полного перезапуска Prosto Tok."));
         column.addView(wrap(weather));
+    }
+
+    private View speedSetting(String title, int initial, boolean snow) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(10), dp(16), dp(8));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(label(title), grow());
+        TextView value = detail(initial + " / 10");
+        heading.addView(value);
+        box.addView(heading);
+        android.widget.SeekBar seek = new android.widget.SeekBar(this);
+        seek.setMax(9);
+        seek.setProgress(Math.max(0, Math.min(9, initial - 1)));
+        seek.setContentDescription(title);
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                int speed = progress + 1;
+                value.setText(speed + " / 10");
+                if (fromUser) {
+                    if (snow) Weather.setSnowSpeed(SettingsActivity.this, speed);
+                    else Weather.setRainSpeed(SettingsActivity.this, speed);
+                    markChanged();
+                }
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        box.addView(seek, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+        return box;
     }
 
     private boolean basicOption(String key) {
