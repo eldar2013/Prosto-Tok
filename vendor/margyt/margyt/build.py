@@ -822,6 +822,8 @@ class Build:
         feature_hits["native avatar spin"]=0
         feature_hits["native avatar spin owner"]=0
         feature_hits["native avatar component root"]=0
+        feature_hits[dexpatch.PROSTO_BADGE_TEXT]=0
+        feature_hits[dexpatch.PROSTO_BADGE_USER]=0
         feature_hits["native feed filtering"]=0
         feature_hits[dexpatch.HDR_LABEL]=0
         feature_hits[dexpatch.START_LABEL]=0
@@ -877,6 +879,8 @@ class Build:
             feature_hits["native avatar spin"] += sum(v for key,v in counts.items() if key.startswith(("Canvas->drawPath","Canvas->clipPath")) and any(d in key for d in dexpatch.ROUND_DRAWERS))
             feature_hits["native avatar spin owner"] += counts.get("native avatar spin owner",0)
             feature_hits["native avatar component root"] += counts.get("native avatar component root",0)
+            feature_hits[dexpatch.PROSTO_BADGE_TEXT] += counts.get(dexpatch.PROSTO_BADGE_TEXT,0)
+            feature_hits[dexpatch.PROSTO_BADGE_USER] += counts.get(dexpatch.PROSTO_BADGE_USER,0)
             feature_hits["native feed filtering"] += sum(v for key,v in counts.items() if key.startswith("native feed"))
             feature_hits["native card corners"] += counts.get("native card corners",0)
             feature_hits["native right-area slots"] += counts.get("native right-area slots",0)
@@ -937,6 +941,10 @@ class Build:
                 raise RuntimeError("TikTok feed avatar component was not found; refusing a build without explicit avatar ownership")
             if feature_hits["native feed filtering"] < 1:
                 raise RuntimeError("TikTok feed item hooks were not found; refusing a build with non-working feed filters")
+            if not feature_hits[dexpatch.PROSTO_BADGE_TEXT] or not feature_hits[dexpatch.PROSTO_BADGE_USER]:
+                raise RuntimeError("Prosto Tok badge hooks were not found; refusing a build with non-working badges")
+            self.detail("Own-name badge: %d text hooks, %d account hooks" % (
+                feature_hits[dexpatch.PROSTO_BADGE_TEXT], feature_hits[dexpatch.PROSTO_BADGE_USER]))
             self.detail("Native feed filters: %d hooks" % feature_hits["native feed filtering"])
             self.detail("Native avatar outline animation: %d owner hooks, %d component roots" % (
                 feature_hits["native avatar spin owner"], feature_hits["native avatar component root"]))
