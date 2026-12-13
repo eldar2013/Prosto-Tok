@@ -635,6 +635,7 @@ public class SettingsActivity extends Activity {
     private static final int MENU_APPEARANCE = 92;
     private static final int MENU_ABOUT = 93;
     private static final int MENU_CREDITS = 94;
+    private static final int MENU_FUN = 95;
 
     /** A single large tile on the Prosto Tok home screen. */
     private View homeCategory(String glyph, String heading, String note, int destination) {
@@ -721,8 +722,22 @@ public class SettingsActivity extends Activity {
     private void homeMenu() {
         addHomeCategory("home", "Основные", "подмена региона реклама фото видео истории", MENU_BASICS);
         addHomeCategory("palette", "Оформление", "аватарки форма круг квадрат клевер", MENU_APPEARANCE);
+        addHomeCategory("animation", "Приколчик", "погода снег дождь", MENU_FUN);
         addHomeCategory("info", "О проекте", "информация описание", MENU_ABOUT);
         addHomeCategory("copyright", "Авторство и исходный проект", "лицензия автор исходный код", MENU_CREDITS);
+    }
+
+    private void prikolPage() {
+        column.addView(section("Приколчик"));
+        column.addView(section("Погода"));
+        LinearLayout weather = card();
+        weather.addView(toggleRow("cloud_snow", "Снег", Weather.snowSelected(this),
+                on -> Weather.setSnow(this, on), true));
+        weather.addView(line());
+        weather.addView(toggleRow("cloud_rain", "Дождь", Weather.rainSelected(this),
+                on -> Weather.setRain(this, on), true));
+        weather.addView(quiet("Снег и дождь отображаются поверх экранов TikTok. После изменения переключателей перезапусти Prosto Tok."));
+        column.addView(wrap(weather));
     }
 
     private boolean basicOption(String key) {
@@ -863,6 +878,8 @@ public class SettingsActivity extends Activity {
             basicsPage();
         } else if (settingsGroup == MENU_APPEARANCE) {
             appearancePage();
+        } else if (settingsGroup == MENU_FUN) {
+            prikolPage();
         } else if (settingsGroup == MENU_ABOUT) {
             aboutPage();
         } else if (settingsGroup == MENU_CREDITS) {
