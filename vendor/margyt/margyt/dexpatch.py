@@ -2217,6 +2217,9 @@ def interesting(dex: bytes, literals: Optional[Dict[str, str]] = None) -> bool:
     for old in (literals or {}):
         if old.encode() in dex:
             return True
+    # the own-name badge stands where text is set and where the account is asked for
+    if (b"setText" in dex and b"Landroid/widget/TextView;" in dex) or ACCOUNT_SERVICE.encode() in dex:
+        return True
     if (b"tt_feed_like_tap_tux_lottie.json" in dex
             or b"tt_feed_like_tap_quick_tux_lottie.json" in dex
             or b"feed_fill_like/feed_fill_like_add_lottie.json" in dex):
@@ -2712,6 +2715,46 @@ def rewrite_avatar_shapes(root: str, dex: Optional[bytes] = None) -> Dict[str, i
     return counts
 
 
+PROSTO_BADGE = "Lcat/narezany/margyt/ProstoBadge;"
+PROSTO_BADGE_TEXT = "prosto badge text"
+PROSTO_BADGE_USER = "prosto badge account"
+
+
+def rewrite_prosto_badge(root: str) -> Dict[str, int]:
+    """The own-name badge: text on its way into a view, and who is signed in."""
+    owners = "(?:%s|%s)" % (re.escape(TEXT_VIEW), re.escape(TUX_TEXT))
+    rules_ = []
+    for extra in ("", "Landroid/widget/TextView$BufferType;"):
+        rules_.append((PROSTO_BADGE_TEXT, re.compile(
+            r"invoke-virtual(/range)? (\{[^}]*\}), %s->setText%s"
+            % (owners, re.escape("(%s%s)V" % (CHAR_SEQUENCE, extra)))),
+            r"invoke-static\1 \2, %s->setText(%s%s%s)V"
+            % (PROSTO_BADGE, TEXT_VIEW, CHAR_SEQUENCE, extra)))
+    rules_.append((PROSTO_BADGE_USER, re.compile(
+        r"invoke-interface(/range)? (\{[^}]*\}), %s->getCurUser\(\)%s"
+        % (re.escape(ACCOUNT_SERVICE), re.escape(USER))),
+        r"invoke-static\1 \2, %s->getCurUser(%s)%s" % (PROSTO_BADGE, ACCOUNT_SERVICE, USER)))
+    counts: Dict[str, int] = {}
+    for dirpath, _dirs, files in os.walk(root):
+        for name in files:
+            if not name.endswith(".smali"):
+                continue
+            path = os.path.join(dirpath, name)
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+            if "->setText(" not in text and "->getCurUser()" not in text:
+                continue
+            before = text
+            for label, pattern, target in rules_:
+                text, hits = pattern.subn(target, text)
+                if hits:
+                    counts[label] = counts.get(label, 0) + hits
+            if text != before:
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write(text)
+    return counts
+
+
 def rewrite_feed_items(root: str, dex: Optional[bytes] = None) -> Dict[str, int]:
     """Route TikTok's native feed list reads through all Prosto Tok filters."""
     counts: Dict[str, int] = {}
@@ -2807,6 +2850,8 @@ def rewrite_everything(root: str, literals: Optional[Dict[str, str]] = None,
     for label, hits in rewrite_feed_items(root, dex).items():
         counts[label] = counts.get(label, 0) + hits
     for label, hits in rewrite_avatar_shapes(root, dex).items():
+        counts[label] = counts.get(label, 0) + hits
+    for label, hits in rewrite_prosto_badge(root).items():
         counts[label] = counts.get(label, 0) + hits
     return counts
 
