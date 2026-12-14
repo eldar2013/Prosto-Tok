@@ -88,7 +88,7 @@ public final class Weather {
             if (!root.isAttachedToWindow()) return;
             WeatherLayer layer = LAYERS.get(root);
             if (layer != null && layer.getParent() == root) return;
-            layer = new WeatherLayer(root.getContext(), (mode & 1) != 0, (mode & 2) != 0,
+            layer = new WeatherLayer(root.getContext(), (mode & 1) != 0 || (mode & 4) != 0, (mode & 2) != 0,
                     (mode & 4) != 0, startupSnowSpeed, startupRainSpeed);
             layer.setClickable(false);
             layer.setFocusable(false);
@@ -120,7 +120,7 @@ public final class Weather {
         }
 
         private void init(float width, float height) {
-            int flakes = snow ? (blizzard ? 260 : 52) : 0;
+            int flakes = snow ? (blizzard ? 650 : 52) : 0;
             int drops = rain ? 100 : 0;
             sx=new float[flakes]; sy=new float[flakes]; svx=new float[flakes]; svy=new float[flakes];
             rx=new float[drops]; ry=new float[drops]; rvx=new float[drops]; rvy=new float[drops];
@@ -144,7 +144,7 @@ public final class Weather {
             if(sx==null || oldWidth!=(int)width || oldHeight!=(int)height) init(width,height);
             long now=SystemClock.uptimeMillis();
             float dt=Math.min(0.06f,Math.max(0f,(now-lastFrame)/1000f)); lastFrame=now;
-            float snowFactor=(0.35f+snowSpeed*0.19f)*(blizzard?3.2f:1f);
+            float snowFactor=(0.35f+snowSpeed*0.19f)*(blizzard?5.0f:1f);
             float rainFactor=0.35f+rainSpeed*0.19f;
             canvas.save(); canvas.clipRect(0,0,width,height);
             if(snow){
