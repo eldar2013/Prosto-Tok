@@ -198,6 +198,62 @@ public final class Streaks {
     /** Local-only visual streak overrides; they never call TikTok's server. */
     private static final String KEY_FAKE_CHAT_PREFIX = "streak_fake_chat_";
 
+    /** Usernames are stable display keys for the per-person visual override. */
+    private static final String KEY_FAKE_USER_PREFIX = "streak_fake_user_";
+    private static final String KEY_FAKE_HANDLE_PREFIX = "streak_fake_handle_";
+
+    private static String cleanUsername(String username) {
+        if (username == null) return null;
+        String value = username.trim();
+        if (value.startsWith("@")) value = value.substring(1);
+        if (!value.matches("[A-Za-z0-9._]{1,40}")) return null;
+        return value.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static String accountKey() {
+        String account = Account.liveId();
+        return account == null ? "unknown" : account;
+    }
+
+    /** Link TikTok's stable conversation id to the account's @username. */
+    public static void rememberUsername(String username, String conversation) {
+        String handle = cleanUsername(username);
+        if (handle == null || conversation == null || conversation.length() == 0) return;
+        SharedPreferences p = prefs();
+        if (p != null) p.edit().putString(KEY_FAKE_HANDLE_PREFIX + accountKey() + "_" + conversation, handle).apply();
+    }
+
+    public static int fakeStreakCountByUsername(String username) {
+        String handle = cleanUsername(username);
+        SharedPreferences p = prefs();
+        if (handle == null || p == null) return 0;
+        try { return Math.max(0, Math.min(10000, p.getInt(KEY_FAKE_USER_PREFIX + accountKey() + "_" + handle, 0))); }
+        catch (Throwable ignored) { return 0; }
+    }
+
+    public static boolean hasFakeStreakByUsername(String username) {
+        String handle = cleanUsername(username);
+        SharedPreferences p = prefs();
+        return handle != null && p != null && p.contains(KEY_FAKE_USER_PREFIX + accountKey() + "_" + handle);
+    }
+
+    public static void setFakeStreakByUsername(String username, boolean enabled, int count) {
+        String handle = cleanUsername(username);
+        SharedPreferences p = prefs();
+        if (handle == null || p == null) return;
+        String key = KEY_FAKE_USER_PREFIX + accountKey() + "_" + handle;
+        SharedPreferences.Editor edit = p.edit();
+        if (enabled) edit.putInt(key, Math.max(0, Math.min(10000, count)));
+        else edit.remove(key);
+        edit.apply();
+    }
+
+    private static String usernameForConversation(String conversation) {
+        SharedPreferences p = prefs();
+        if (p == null || conversation == null) return null;
+        return p.getString(KEY_FAKE_HANDLE_PREFIX + accountKey() + "_" + conversation, null);
+    }
+
     public static boolean fakeStreakEnabled() { return flag(KEY_FAKE_ENABLED, false); }
     public static int fakeStreakCount() {
         SharedPreferences p = prefs();
@@ -240,6 +296,9 @@ public final class Streaks {
     }
 
     private static int visualStreak(int original, String conversation) {
+        String username = usernameForConversation(conversation);
+        if (username != null && hasFakeStreakByUsername(username))
+            return fakeStreakCountByUsername(username);
         if (fakeStreakEnabled(conversation)) return fakeStreakCount(conversation);
         return fakeStreakEnabled() ? fakeStreakCount() : original;
     }
