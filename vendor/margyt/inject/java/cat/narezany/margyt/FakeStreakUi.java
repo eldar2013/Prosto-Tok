@@ -83,6 +83,10 @@ final class FakeStreakUi {
             if (value == null || seen.put(value, Boolean.TRUE) != null) continue;
             if (value instanceof View) {
                 View view = (View) value;
+                if (view instanceof TextView) {
+                    CharSequence label = ((TextView) view).getText();
+                    if (label != null && label.toString().trim().startsWith("@")) { String valid = clean(label.toString()); if (valid != null) return valid; }
+                }
                 CharSequence description = view.getContentDescription();
                 if (description != null && description.toString().trim().startsWith("@")) { String valid = clean(description.toString()); if (valid != null) return valid; }
                 Object tag = view.getTag();
