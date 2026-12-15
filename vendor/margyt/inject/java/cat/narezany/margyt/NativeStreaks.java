@@ -32,9 +32,25 @@ final class NativeStreaks {
   if(!uid.equals(Account.liveId()))return;
   try{
    Object value=Class.forName("X.06p9").getMethod("LIZ").invoke(null);if(!(value instanceof IStreakService))return;
-   IStreakService service=(IStreakService)value;Method convert=Class.forName("X.06WN").getMethod("LJ",String.class);List<String> found=new ArrayList<>();
-   for(Object user:users){if(!uid.equals(Account.liveId()))return;String friend=NativeRead.uid(user);if(!digits(friend)||friend.equals(uid))continue;Object id=convert.invoke(null,friend);if(id instanceof String&&!((String)id).isEmpty())found.add((String)id);}
-   if(!found.isEmpty())new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{if(!uid.equals(Account.liveId()))return;for(String id:found)Streaks.discover(service,id);});
+   IStreakService service=(IStreakService)value;Method convert=Class.forName("X.06WN").getMethod("LJ",String.class);Map<String,String> found=new LinkedHashMap<>();
+   for(Object user:users){
+    if(!uid.equals(Account.liveId()))return;
+    String friend=NativeRead.uid(user);
+    if(!digits(friend)||friend.equals(uid))continue;
+    Object id=convert.invoke(null,friend);
+    if(id instanceof String&&!((String)id).isEmpty()){
+     String handle=NativeRead.string(NativeRead.get(user,"getUniqueId"));
+     if(handle.matches("[A-Za-z0-9._]{1,40}"))found.put((String)id,handle);
+     else found.put((String)id,"");
+    }
+   }
+   if(!found.isEmpty())new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+    if(!uid.equals(Account.liveId()))return;
+    for(Map.Entry<String,String> entry:found.entrySet()){
+     Streaks.discover(service,entry.getKey());
+     if(!entry.getValue().isEmpty())Streaks.rememberUsername(entry.getValue(),entry.getKey());
+    }
+   });
   }catch(Throwable e){Diary.note("streak friend discovery: "+e.getClass().getSimpleName());}
  }
 }
