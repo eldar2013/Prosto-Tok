@@ -31,7 +31,7 @@ final class FakeStreakUi {
 
     static void attach(View row, ViewGroup list) {
         if (row == null || list == null || Boolean.TRUE.equals(row.getTag(HOOKED_TAG))) return;
-        row.setTag(R.id.fake_streak_hooked, Boolean.TRUE);
+        row.setTag(HOOKED_TAG, Boolean.TRUE);
         row.setOnLongClickListener(view -> {
             String username = usernameForRow(view, list);
             if (username == null) return false;
