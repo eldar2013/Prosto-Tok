@@ -59,6 +59,8 @@ public final class Streaks {
     public static final String KEY_STICKER = "streak_sticker";
     public static final String KEY_MODE = "streak_mode";
     public static final String KEY_TEXT = "streak_text";
+    public static final String KEY_FAKE_ENABLED = "streak_fake_enabled";
+    public static final String KEY_FAKE_COUNT = "streak_fake_count";
 
     /** What to send: a sticker, or a message. */
     public static final String BY_STICKER = "sticker";
@@ -193,11 +195,29 @@ public final class Streaks {
     /** Conversations the app has asked about, which is the list to work from. */
     private static final Map<String, Long> asked = new LinkedHashMap<String, Long>();
 
+    /** Local-only visual streak override; it never calls TikTok's server. */
+    public static boolean fakeStreakEnabled() { return flag(KEY_FAKE_ENABLED, false); }
+    public static int fakeStreakCount() {
+        SharedPreferences p = prefs();
+        if (p == null) return 0;
+        try { return Math.max(0, Math.min(10000, p.getInt(KEY_FAKE_COUNT, 0))); }
+        catch (Throwable ignored) { return 0; }
+    }
+    public static void setFakeStreak(boolean enabled, int count) {
+        SharedPreferences p = prefs();
+        if (p != null) p.edit().putBoolean(KEY_FAKE_ENABLED, enabled)
+                .putInt(KEY_FAKE_COUNT, Math.max(0, Math.min(10000, count))).apply();
+    }
+    private static int visualStreak(int original) {
+        return fakeStreakEnabled() ? fakeStreakCount() : original;
+    }
+
     /** The app looking a streak up: both halves of the answer are worth having. */
     public static StreakData streakOf(IStreakService from, String conversation, boolean fresh) {
         StreakData data = readStreak(from,conversation,fresh);
         note(from, conversation);
         if (data != null) {
+            data.streak = visualStreak(data.streak);
             synchronized (known) {
                 known.put(conversation, data);
             }
@@ -223,7 +243,7 @@ public final class Streaks {
 
     public static int streakCount(IStreakService from, String conversation) {
         note(from, conversation);
-        return from == null ? 0 : from.w(conversation);
+        return visualStreak(from == null ? 0 : from.w(conversation));
     }
 
     public static boolean asksAbout(IStreakService from, String conversation) {
