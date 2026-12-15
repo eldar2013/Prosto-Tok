@@ -84,13 +84,22 @@ final class FakeStreakUi {
             if (value instanceof View) {
                 View view = (View) value;
                 CharSequence description = view.getContentDescription();
-                if (description != null) { String valid = clean(description.toString()); if (valid != null) return valid; }
+                if (description != null && description.toString().trim().startsWith("@")) { String valid = clean(description.toString()); if (valid != null) return valid; }
                 Object tag = view.getTag();
                 if (tag != null && !seen.containsKey(tag)) queue.addLast(tag);
                 if (view instanceof ViewGroup) {
                     ViewGroup group = (ViewGroup) view;
                     for (int i=0; i<group.getChildCount() && visited<120; i++) queue.addLast(group.getChildAt(i));
                 }
+                continue;
+            }
+            if (value instanceof Iterable) {
+                for (Object nested : (Iterable<?>) value) { if (nested != null && !seen.containsKey(nested) && visited < 120) queue.addLast(nested); }
+                continue;
+            }
+            if (value.getClass().isArray() && !value.getClass().getComponentType().isPrimitive()) {
+                int length = Math.min(java.lang.reflect.Array.getLength(value), 40);
+                for (int i=0; i<length && visited<120; i++) { Object nested=java.lang.reflect.Array.get(value,i); if(nested!=null&&!seen.containsKey(nested))queue.addLast(nested); }
                 continue;
             }
             if (value instanceof CharSequence) {
