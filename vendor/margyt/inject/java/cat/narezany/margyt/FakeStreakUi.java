@@ -56,6 +56,8 @@ final class FakeStreakUi {
             Object item = invoke(adapter, "getItem", position);
             String handle = findHandle(item);
             if (handle != null) return handle;
+            handle = findHandle(adapter);
+            if (handle != null) return handle;
         }
         return findHandle(row);
     }
@@ -79,6 +81,18 @@ final class FakeStreakUi {
         while (!queue.isEmpty() && visited++ < 120) {
             Object value = queue.removeFirst();
             if (value == null || seen.put(value, Boolean.TRUE) != null) continue;
+            if (value instanceof View) {
+                View view = (View) value;
+                CharSequence description = view.getContentDescription();
+                if (description != null) { String valid = clean(description.toString()); if (valid != null) return valid; }
+                Object tag = view.getTag();
+                if (tag != null && !seen.containsKey(tag)) queue.addLast(tag);
+                if (view instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) view;
+                    for (int i=0; i<group.getChildCount() && visited<120; i++) queue.addLast(group.getChildAt(i));
+                }
+                continue;
+            }
             if (value instanceof CharSequence) {
                 String text = value.toString().trim();
                 if (text.startsWith("@")) {
