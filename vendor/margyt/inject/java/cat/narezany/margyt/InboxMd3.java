@@ -192,7 +192,7 @@ final class InboxMd3 {
                     seen[kind] = true;
                     targets[kind] = new Target(list, row, block, kind);
                 }
-                if (named(block, "user_name") != null) chat(block);
+                if (named(block, "user_name") != null) { chat(block); FakeStreakUi.attach(block, list); }
                 HorizontalScrollView strip = scroller(block, 0);
                 if (strip != null && block.isShown() && named(block, "user_name") == null && block instanceof ViewGroup) filter = (ViewGroup) block;
                 if (named(block, "wq0") != null && strip == null) stories(block);
