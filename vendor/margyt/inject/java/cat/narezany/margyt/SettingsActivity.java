@@ -745,6 +745,46 @@ public class SettingsActivity extends Activity {
         weather.addView(speedSetting("Скорость дождя", Weather.rainSpeed(this), false));
         weather.addView(quiet("Осадки появляются в случайных местах экрана. Метель включает очень густой и быстрый снег. Все изменения применяются после полного перезапуска Prosto Tok."));
         column.addView(wrap(weather));
+
+        column.addView(section("Фейк огонёк"));
+        LinearLayout fake = card();
+        fake.addView(toggleRow("local_fire_department", "Включить фейк огонёк",
+                Streaks.fakeStreakEnabled(), on -> {
+                    Streaks.setFakeStreak(on, Streaks.fakeStreakCount());
+                    rebuild();
+                }, true));
+        fake.addView(line());
+        fake.addView(actionRow("edit", "Количество дней",
+                Streaks.fakeStreakEnabled() ? String.valueOf(Streaks.fakeStreakCount()) : "Не включён",
+                () -> editFakeStreak()));
+        fake.addView(quiet("Это только визуальная подмена на твоём устройстве. Настоящая серия и данные собеседника не меняются."));
+        column.addView(wrap(fake));
+    }
+
+    private void editFakeStreak() {
+        Panel panel = Panel.with(this, skin, "Количество дней огонька");
+        android.widget.EditText input = panel.field(String.valueOf(Streaks.fakeStreakCount()));
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setSingleLine(true);
+        input.setFilters(new android.text.InputFilter[] {
+                new android.text.InputFilter.LengthFilter(5)
+        });
+        panel.primaryKeepOpen("Сохранить", () -> {
+            String value = input.getText().toString().trim();
+            try {
+                if (value.length() == 0) throw new NumberFormatException();
+                int count = Integer.parseInt(value);
+                if (count < 0 || count > 10000) throw new NumberFormatException();
+                Streaks.setFakeStreak(true, count);
+                panel.close();
+                rebuild();
+                Screen.say("Фейк огонёк установлен: " + count);
+            } catch (NumberFormatException error) {
+                input.setError("Введи число от 0 до 10000");
+            }
+        });
+        panel.quiet(Text.CLOSE, null);
+        panel.show();
     }
 
     private View speedSetting(String title, int initial, boolean snow) {
