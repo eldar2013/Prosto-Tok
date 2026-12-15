@@ -26,10 +26,11 @@ import java.util.Locale;
 
 /** Per-@username visual streak editor. It never writes to TikTok's server. */
 final class FakeStreakUi {
+    private static final int HOOKED_TAG = 0x7e0c0638;
     private FakeStreakUi() {}
 
     static void attach(View row, ViewGroup list) {
-        if (row == null || list == null || Boolean.TRUE.equals(row.getTag(R.id.fake_streak_hooked))) return;
+        if (row == null || list == null || Boolean.TRUE.equals(row.getTag(HOOKED_TAG))) return;
         row.setTag(R.id.fake_streak_hooked, Boolean.TRUE);
         row.setOnLongClickListener(view -> {
             String username = usernameForRow(view, list);
@@ -126,7 +127,7 @@ final class FakeStreakUi {
         LinearLayout preview = new LinearLayout(context);
         preview.setGravity(android.view.Gravity.CENTER);
         preview.setOrientation(LinearLayout.HORIZONTAL);
-        FlameView flame = new FlameView(context);
+        FlameView flame = new FlameView(context, current);
         TextView number = new TextView(context);
         number.setTextSize(27);
         number.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -150,7 +151,7 @@ final class FakeStreakUi {
                 number.setText(String.valueOf(value));
                 int colour = flameColour(value);
                 number.setTextColor(colour);
-                flame.invalidate();
+                flame.setDays(value);
             }
             public void afterTextChanged(android.text.Editable e) {}
         });
@@ -189,7 +190,9 @@ final class FakeStreakUi {
         private final Paint paint = new Paint(3);
         private final Path outer = new Path();
         private final Path inner = new Path();
-        FlameView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        private int days;
+        FlameView(Context context, int days) { super(context); this.days=days; setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        void setDays(int value) { days=value; invalidate(); }
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float w=getWidth(), h=getHeight();
@@ -200,7 +203,9 @@ final class FakeStreakUi {
             outer.cubicTo(w*.02f,h*.46f,w*.30f,h*.33f,w*.37f,h*.19f);
             outer.cubicTo(w*.38f,h*.39f,w*.55f,h*.35f,w*.50f,h*.05f);
             outer.close();
-            paint.setShader(new LinearGradient(0,h*.12f,0,h*.95f,0xffff6a35,0xffef2b9f,Shader.TileMode.CLAMP));
+            int top = days >= 200 ? 0xffb64dff : days >= 100 ? 0xffff38b7 : 0xffff6a35;
+            int bottom = days >= 200 ? 0xff713bfa : days >= 100 ? 0xffd51b92 : 0xffe83424;
+            paint.setShader(new LinearGradient(0,h*.12f,0,h*.95f,top,bottom,Shader.TileMode.CLAMP));
             canvas.drawPath(outer,paint);
             inner.reset();
             inner.moveTo(w*.51f,h*.50f);
@@ -208,7 +213,7 @@ final class FakeStreakUi {
             inner.cubicTo(w*.54f,h*.96f,w*.31f,h*.90f,w*.31f,h*.77f);
             inner.cubicTo(w*.30f,h*.66f,w*.43f,h*.61f,w*.51f,h*.50f);
             inner.close();
-            paint.setShader(null);paint.setColor(0xffffbd72);
+            paint.setShader(null);paint.setColor(days >= 200 ? 0xffdcb4ff : days >= 100 ? 0xffffa7e1 : 0xffffbd72);
             canvas.drawPath(inner,paint);
         }
     }
