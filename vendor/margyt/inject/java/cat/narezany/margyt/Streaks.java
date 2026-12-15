@@ -195,7 +195,9 @@ public final class Streaks {
     /** Conversations the app has asked about, which is the list to work from. */
     private static final Map<String, Long> asked = new LinkedHashMap<String, Long>();
 
-    /** Local-only visual streak override; it never calls TikTok's server. */
+    /** Local-only visual streak overrides; they never call TikTok's server. */
+    private static final String KEY_FAKE_CHAT_PREFIX = "streak_fake_chat_";
+
     public static boolean fakeStreakEnabled() { return flag(KEY_FAKE_ENABLED, false); }
     public static int fakeStreakCount() {
         SharedPreferences p = prefs();
@@ -208,7 +210,37 @@ public final class Streaks {
         if (p != null) p.edit().putBoolean(KEY_FAKE_ENABLED, enabled)
                 .putInt(KEY_FAKE_COUNT, Math.max(0, Math.min(10000, count))).apply();
     }
-    private static int visualStreak(int original) {
+
+    /** Whether this exact conversation has its own override (including zero days). */
+    public static boolean fakeStreakEnabled(String conversation) {
+        SharedPreferences p = prefs();
+        return p != null && conversation != null && conversation.length() > 0
+                && p.contains(KEY_FAKE_CHAT_PREFIX + conversation);
+    }
+
+    /** The selected value for one conversation, or the ordinary value if unset. */
+    public static int fakeStreakCount(String conversation) {
+        SharedPreferences p = prefs();
+        if (p == null || conversation == null) return 0;
+        try {
+            return Math.max(0, Math.min(10000,
+                    p.getInt(KEY_FAKE_CHAT_PREFIX + conversation, 0)));
+        } catch (Throwable ignored) { return 0; }
+    }
+
+    /** Save or clear one person's visual value without changing anyone else's. */
+    public static void setFakeStreak(String conversation, boolean enabled, int count) {
+        SharedPreferences p = prefs();
+        if (p == null || conversation == null || conversation.length() == 0) return;
+        SharedPreferences.Editor edit = p.edit();
+        String key = KEY_FAKE_CHAT_PREFIX + conversation;
+        if (enabled) edit.putInt(key, Math.max(0, Math.min(10000, count)));
+        else edit.remove(key);
+        edit.apply();
+    }
+
+    private static int visualStreak(int original, String conversation) {
+        if (fakeStreakEnabled(conversation)) return fakeStreakCount(conversation);
         return fakeStreakEnabled() ? fakeStreakCount() : original;
     }
 
@@ -217,7 +249,7 @@ public final class Streaks {
         StreakData data = readStreak(from,conversation,fresh);
         note(from, conversation);
         if (data != null) {
-            data.streak = visualStreak(data.streak);
+            data.streak = visualStreak(data.streak, conversation);
             synchronized (known) {
                 known.put(conversation, data);
             }
@@ -243,7 +275,7 @@ public final class Streaks {
 
     public static int streakCount(IStreakService from, String conversation) {
         note(from, conversation);
-        return visualStreak(from == null ? 0 : from.w(conversation));
+        return visualStreak(from == null ? 0 : from.w(conversation), conversation);
     }
 
     public static boolean asksAbout(IStreakService from, String conversation) {
